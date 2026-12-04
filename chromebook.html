@@ -1065,6 +1065,24 @@ function closeBrowserWindow() {
 }
 // Clicking the Chrome app in the shelf opens the virtual browser
 $('button.app[aria-label="Chrome"]').addEventListener('click', openBrowserWindow);
+
+// Triple-clicking the Minecraft icon opens the Command Center (admin account only;
+// cmd.js only defines window.CmdCenter when /api/me reports the signed-in user
+// matches ADMIN_EMAIL, so this does nothing for anyone else).
+(function () {
+  const mcIcon = $('button.app[aria-label="Minecraft Education"]');
+  if (!mcIcon) return;
+  let clicks = 0, resetTimer = null;
+  mcIcon.addEventListener('click', () => {
+    clicks++;
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => { clicks = 0; }, 600);
+    if (clicks >= 3) {
+      clicks = 0;
+      if (window.CmdCenter) window.CmdCenter.open();
+    }
+  });
+})();
 window.addEventListener('message', e => {
   if (e.origin === location.origin && e.data === 'close-cloud-browser') closeBrowserWindow();
 });
