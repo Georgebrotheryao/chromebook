@@ -26,7 +26,6 @@
       '#cc-in{display:flex;align-items:center;border-top:1px solid #333;padding:4px 8px}#cc-in b{font-weight:400;margin-right:6px;color:#fff}' +
       '#cc-in input{flex:1;background:transparent;border:0;outline:0;color:#fff;font:inherit;min-width:0}' +
       '#cc-win.light{background:#fff;color:#222;border-color:#999}#cc-win.light #cc-out .c,#cc-win.light #cc-in b,#cc-win.light #cc-in input{color:#000}#cc-win.light #cc-in{border-color:#ccc}#cc-win.light .tb{background:#e6e6e6}' +
-      '#cc-fab{position:fixed;right:12px;bottom:12px;z-index:2147482990;height:30px;padding:0 10px;background:#0c0c0c;color:#fff;border:1px solid #6b6b6b;font:12px Consolas,monospace;cursor:pointer;opacity:.75}#cc-fab:hover{opacity:1}' +
       '#cc-live{position:fixed;top:0;left:0;right:0;z-index:2147483100;display:none;align-items:center;gap:10px;flex-wrap:wrap;background:#d00;color:#fff;padding:6px 12px;font:600 13px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.4)}' +
       '#cc-live i{width:10px;height:10px;border-radius:50%;background:#fff;animation:ccb 1s infinite}@keyframes ccb{50%{opacity:.2}}#cc-live span{flex:1;min-width:140px}#cc-live button{background:#fff;color:#900;border:0;border-radius:4px;padding:4px 10px;font:inherit;cursor:pointer}' +
       '#cc-modal{position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px}' +
@@ -68,10 +67,10 @@
     if (!d.user) return;
     me = d.user;
     api('/api/camera/config').then(function (c) { cfg = c; });
-    start();
+    start(!!d.admin);
   }).catch(function () {});
 
-  function start() {
+  function start(isAdmin) {
     css();
     window.CamMe = me;
     // ================= owner side: camera host =================
@@ -184,20 +183,21 @@
     var win = document.createElement('div'); win.id = 'cc-win';
     win.innerHTML = '<div class="tb"><span>Command Center</span><button title="Close" id="cc-x">✕</button></div><div id="cc-out"></div><div id="cc-in"><b>&gt;</b><input id="cc-input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"></div>';
     document.body.appendChild(win);
-    var fab = document.createElement('button'); fab.id = 'cc-fab'; fab.textContent = 'C:\\>_'; fab.title = 'Open command center (/)'; document.body.appendChild(fab);
     var out = document.getElementById('cc-out'), input = document.getElementById('cc-input'), cmdOpen = false;
     var hist = [], hi = 0;
     try { if (localStorage.getItem('cc-theme') === 'light') win.classList.add('light'); } catch (e) {}
 
     function print(t, cls) { var d = document.createElement('div'); if (cls) d.className = cls; d.textContent = t; out.appendChild(d); out.scrollTop = out.scrollHeight; }
-    function openCC() { cmdOpen = true; win.classList.add('open'); fab.style.display = 'none'; if (!out.childNodes.length) print('Command Center — type /help for commands.', 'c'); setTimeout(function () { input.focus(); }, 30); }
-    function closeCC() { cmdOpen = false; win.classList.remove('open'); fab.style.display = ''; input.blur(); }
-    fab.onclick = openCC; document.getElementById('cc-x').onclick = closeCC;
+    function openCC() { if (!isAdmin) return; cmdOpen = true; win.classList.add('open'); if (!out.childNodes.length) print('Command Center — type /help for commands.', 'c'); setTimeout(function () { input.focus(); }, 30); }
+    function closeCC() { cmdOpen = false; win.classList.remove('open'); input.blur(); }
+    document.getElementById('cc-x').onclick = closeCC;
     window.addEventListener('keydown', function (e) {
-      var t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
-      if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && !cmdOpen) { e.preventDefault(); openCC(); }
-      else if (e.key === 'Escape' && cmdOpen) { e.preventDefault(); closeCC(); }
+      if (e.key === 'Escape' && cmdOpen) { e.preventDefault(); closeCC(); }
     }, true);
+    // Exposed only for the admin account (see /api/me's "admin" flag), so the
+    // triple-click handler on the Minecraft icon in chromebook.html has
+    // something to call. Nobody else gets a way to open the console.
+    if (isAdmin) window.CmdCenter = { open: openCC, close: closeCC };
 
     var HELP = [
       ['/help', 'Show this list', '/help'],
